@@ -23,19 +23,19 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
   >
     <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
       <div
-        class="hero-fade lg:col-span-2 lg:row-span-2 flex flex-col justify-center"
+        class="hero-fade lg:col-span-2 lg:row-span-2 flex flex-col"
       >
         <h1
-          class="text-3xl sm:text-4xl md:text-5xl xl:text-6xl font-bold text-black leading-tight whitespace-pre-line"
+          class="mt-auto text-2xl sm:text-3xl md:text-4xl font-bold text-black leading-tight whitespace-pre-line"
         >
           {home.heroTitle}
         </h1>
         <p
-          class="mt-6 text-base sm:text-lg text-gray-600 font-google-sans leading-relaxed whitespace-pre-line"
+          class="mt-6 text-base sm:text-lg text-gray-600 font-google-sans leading-relaxed whitespace-pre-line md:max-w-[424px] md:text-justify"
         >
           {home.heroText}
         </p>
-        <div class="mt-8 flex flex-wrap gap-4">
+        <div class="mt-auto flex flex-wrap gap-4 pt-8">
           <RollLink
             href="/contact"
             text="Επικοινωνήστε μαζί μας"
@@ -56,12 +56,12 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
       </div>
 
       <div
-        class="hero-fade hero-delay-1 lg:col-span-3 lg:row-span-2 min-h-[280px] sm:min-h-[340px] lg:max-h-[450px] overflow-hidden relative group bg-zinc-50"
+        class="hero-fade hero-delay-1 lg:col-span-3 lg:row-span-2 min-h-[280px] sm:min-h-[340px] lg:max-h-[450px] overflow-hidden relative bg-zinc-50"
       >
         <Image
           src={images[home.heroImage]?.default ?? bgImg}
           alt="A+ project showcase"
-          class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 text-transparent"
+          class="w-full h-full object-cover text-transparent"
         />
         <div
           class="absolute inset-0 bg-forest/10 mix-blend-multiply pointer-events-none"

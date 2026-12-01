@@ -28,17 +28,12 @@ const team = about.team.map((member, i) => {
 
 <section class="px-8 md:px-16 lg:px-24 py-16 sm:py-24">
 
-  <!-- Header — mirrors hero grid structure -->
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-12 sm:mb-16">
-    <div class="about-card lg:col-span-2 flex flex-col justify-center">
-      <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-black leading-tight">{about.introTitle}</h1>
+  <!-- Header -->
+  <div class="mb-12 sm:mb-16 max-w-4xl">
+    <div class="about-card flex flex-col justify-center">
+      <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-black leading-tight">{about.introTitle}</h1>
       <p class="mt-4 text-gray-600 font-google-sans text-base sm:text-lg leading-relaxed whitespace-pre-line">
         {about.introText}
-      </p>
-    </div>
-    <div class="about-card lg:col-span-3 border border-forest/40 p-6 sm:p-8 flex items-center corner-extend">
-      <p class="text-forest/80 font-google-sans text-base sm:text-lg leading-relaxed whitespace-pre-line">
-        {about.introQuote}
       </p>
     </div>
   </div>

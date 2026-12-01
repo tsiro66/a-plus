@@ -1,6 +1,6 @@
 ---
 import MainLayout from "../../layouts/MainLayout.astro";
-import { Image } from "astro:assets";
+import { Image, getImage } from "astro:assets";
 import { getCollection } from "astro:content";
 
 export async function getStaticPaths() {
@@ -17,57 +17,112 @@ const images = import.meta.glob<{ default: ImageMetadata }>(
   "/src/assets/projects/**/*.{jpg,jpeg,png,gif,webp,avif}",
   { eager: true },
 );
-const photos = project.data.photos
-  .map((path) => images[path])
-  .filter((img) => Boolean(img));
+// One entry per photo. `src` is a ≤1920px-wide optimized variant used both as
+// the in-page <Image> and as the fullscreen PhotoSwipe source, so the lightbox
+// opens straight from cache.
+const photos = await Promise.all(
+  project.data.photos
+    .map((path) => images[path])
+    .filter((img): img is { default: ImageMetadata } => Boolean(img))
+    .map(async (img, i) => {
+      const width = Math.min(img.default.width, 1920);
+      const height = Math.round(img.default.height * (width / img.default.width));
+      const { src } = await getImage({ src: img.default, width });
+      return {
+        image: img.default,
+        src,
+        width,
+        height,
+        alt:
+          i === 0
+            ? project.data.title
+            : `${project.data.title} — φωτογραφία ${i + 1}`,
+      };
+    }),
+);
 const [first, ...rest] = photos;
 ---
 
 <MainLayout title={project.data.title}>
-  <article class="min-h-screen text-black px-8 md:px-16 lg:px-24 py-20">
-    <div class="max-w-4xl mx-auto">
+  <article class="text-black px-8 md:px-16 lg:px-24">
+    {/* Gallery: wide lead image + remaining images stacked in a narrow column.
+        The grid's height follows the lead image's aspect ratio (md:aspect-[2/1]),
+        and the column split is md:grid-cols-[5fr_2fr] — tune either to taste. */}
+    <section class="flex flex-col pt-6 sm:pt-12">
       <a
         href="/work"
-        class="text-forest/70 hover:text-forest text-sm font-google-sans mb-8 inline-flex items-center gap-1 transition-colors"
+        class="self-start text-forest/70 hover:text-forest text-sm font-google-sans mb-2 sm:mb-3 inline-flex items-center gap-1 transition-colors"
       >
         &larr; Πίσω στα έργα
       </a>
-      <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold mt-6 mb-8">
+      <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold mb-5 sm:mb-6">
         {project.data.title}
       </h1>
-      <div class="aspect-[16/9] overflow-hidden bg-zinc-100 mb-8">
+
+      {/* Each photo is a plain link to its fullscreen file. PhotoSwipe reads
+          href + data-pswp-width/height from the <a> and uses the nested <img>
+          as the placeholder while the large version loads. Without JS the
+          link simply opens the image. The lightbox itself is wired up by the
+          script in MainLayout (so it is bound before this page is clickable
+          after a client-side navigation). */}
+      <div
+        class="grid grid-cols-1 md:grid-cols-[5fr_2fr] gap-4 md:gap-6"
+        data-lightbox-gallery
+      >
+        {/* Column 1 (wide): lead image sets the grid height */}
         {first && (
-          <Image
-            src={first.default}
-            alt={project.data.title}
-            class="w-full h-full object-cover"
-          />
+          <a
+            href={first.src}
+            data-pswp-width={first.width}
+            data-pswp-height={first.height}
+            aria-label={`Μεγέθυνση: ${first.alt}`}
+            class="relative overflow-hidden bg-zinc-100 aspect-[4/3] md:aspect-[2/1] cursor-zoom-in"
+          >
+            <Image
+              src={first.image}
+              alt={first.alt}
+              width={first.width}
+              loading="eager"
+              fetchpriority="high"
+              class="absolute inset-0 h-full w-full object-cover"
+            />
+          </a>
+        )}
+
+        {/* Column 2: remaining images stacked vertically */}
+        {rest.length > 0 && (
+          <div class="flex flex-col gap-4 md:gap-6 md:min-h-0">
+            {rest.map((photo) => (
+              <a
+                href={photo.src}
+                data-pswp-width={photo.width}
+                data-pswp-height={photo.height}
+                aria-label={`Μεγέθυνση: ${photo.alt}`}
+                class="relative overflow-hidden bg-zinc-100 aspect-[4/3] md:aspect-auto md:flex-1 md:min-h-0 cursor-zoom-in"
+              >
+                <Image
+                  src={photo.image}
+                  alt={photo.alt}
+                  width={photo.width}
+                  class="absolute inset-0 h-full w-full object-cover"
+                />
+              </a>
+            ))}
+          </div>
         )}
       </div>
-      {rest.length > 0 && (
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-12">
-          {rest.map((img, i) => (
-            <div class="aspect-[4/3] overflow-hidden bg-zinc-100">
-              <Image
-                src={img.default}
-                alt={`${project.data.title} — φωτογραφία ${i + 2}`}
-                class="w-full h-full object-cover"
-              />
-            </div>
-          ))}
-        </div>
-      )}
-      {(project.data.dateStart) && (
-        <p class="text-sm text-black/50 font-google-sans mb-6">
-          {new Date(project.data.dateStart).toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}
-          {project.data.dateEnd
-            ? ` – ${new Date(project.data.dateEnd).toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}`
-            : " – Παρόν"}
-        </p>
-      )}
-      <p class="text-lg text-black/80 font-google-sans leading-relaxed max-w-3xl whitespace-pre-line">
-        {project.data.description}
+    </section>
+
+    {(project.data.dateStart) && (
+      <p class="text-sm text-black/50 font-google-sans mt-8 mb-6">
+        {new Date(project.data.dateStart).toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}
+        {project.data.dateEnd
+          ? ` – ${new Date(project.data.dateEnd).toLocaleDateString('el-GR', { month: 'long', year: 'numeric' })}`
+          : " – Παρόν"}
       </p>
-    </div>
+    )}
+    <p class="text-lg text-black/80 font-google-sans leading-relaxed max-w-3xl whitespace-pre-line pb-16 sm:pb-24">
+      {project.data.description}
+    </p>
   </article>
 </MainLayout>

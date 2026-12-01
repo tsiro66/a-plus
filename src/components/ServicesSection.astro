@@ -1,29 +1,39 @@
 ---
 import RollLink from './RollLink.astro';
 import services from '../content/pages/services.json';
+
+// Cards are packed in pairs that always fill the 5-column row exactly (3+2 cols),
+// so no column is left empty. Within each pair the longer description gets the
+// wider card, keeping heights close without dead space. Order is never changed.
+// A lone trailing card takes the full row.
+const items = services.items.map((service, i) => {
+  const isLastOdd = i === services.items.length - 1 && services.items.length % 2 === 1;
+  if (isLastOdd) return { ...service, span: "lg:col-span-5" };
+
+  const mate = services.items[i % 2 === 0 ? i + 1 : i - 1];
+  const mine = service.description.length;
+  const theirs = mate?.description.length ?? 0;
+  const wider = mine > theirs || (mine === theirs && i % 2 === 0);
+  return { ...service, span: wider ? "lg:col-span-3" : "lg:col-span-2" };
+});
 ---
 
 <section class="px-8 md:px-16 lg:px-24 py-16 sm:py-24">
 
   <!-- Header -->
-  <div class="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-12 sm:mb-16">
-    <div class="service-card lg:col-span-2 flex flex-col justify-center">
-      <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-black leading-tight">{services.introTitle}</h1>
+  <div class="mb-12 sm:mb-16 max-w-4xl">
+    <div class="service-card flex flex-col justify-center">
+      <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-black leading-tight">{services.introTitle}</h1>
       <p class="mt-4 text-gray-600 font-google-sans text-base sm:text-lg leading-relaxed whitespace-pre-line">
         {services.introText}
-      </p>
-    </div>
-    <div class="service-card lg:col-span-3 border border-forest/40 p-6 sm:p-8 flex items-center corner-extend">
-      <p class="text-forest/80 font-google-sans text-base sm:text-lg leading-relaxed whitespace-pre-line">
-        {services.introQuote}
       </p>
     </div>
   </div>
 
   <!-- Service cards -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-    {services.items.map((service, i) => (
-      <div class={`service-card bg-zinc-50 border border-forest/40 corner-extend ${i === 0 ? "lg:col-span-3" : "lg:col-span-2"}`}>
+    {items.map((service, i) => (
+      <div class={`service-card bg-zinc-50 border border-forest/40 corner-extend ${service.span}`}>
         <div class="p-5 sm:p-6 lg:p-8">
           <span class="text-sm text-forest/50 font-google-sans tracking-widest">{String(i + 1).padStart(2, "0")}</span>
           <h3 class="text-lg sm:text-xl font-bold text-black mt-2">{service.title}</h3>
