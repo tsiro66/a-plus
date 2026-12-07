@@ -1,0 +1,10 @@
+{
+  "name": "a-plus",
+  "compatibility_date": "2026-09-17",
+  "routes": [
+    {
+      "pattern": "a-plus.gr",
+      "custom_domain": true
+    }
+  ]
+}

@@ -58,7 +58,7 @@ const { social } = contact;
 
           <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center gap-4">
             <button type="submit"
-              class="corner-extend bg-forest text-white font-google-sans px-8 py-3 hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed">
+              class="corner-extend bg-forest text-white font-google-sans px-8 py-3 cursor-pointer hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed">
               {contact.submitLabel}
             </button>
             <p id="cf-error" class="hidden text-sm text-red-700 font-google-sans" role="alert">{contact.errorText}</p>
@@ -75,6 +75,10 @@ const { social } = contact;
             </div>
             <h3 class="text-xl font-bold text-black">{contact.successTitle}</h3>
             <p class="mt-2 text-black/60 font-google-sans">{contact.successText}</p>
+            <button type="button" id="cf-again"
+              class="mt-6 corner-extend bg-transparent border border-forest text-black font-google-sans px-8 py-3 cursor-pointer hover:bg-forest hover:text-white transition-colors">
+              {contact.sendAnotherLabel}
+            </button>
           </div>
         </div>
       </div>
@@ -133,6 +137,22 @@ const { social } = contact;
       transition: none;
     }
   }
+
+  /* Invalid field state */
+  input.cf-invalid,
+  textarea.cf-invalid {
+    border-color: var(--color-red-700, #b91c1c);
+  }
+
+  input.cf-invalid:focus,
+  textarea.cf-invalid:focus {
+    border-color: var(--color-red-700, #b91c1c);
+  }
+
+  label:has(+ input.cf-invalid),
+  label:has(+ textarea.cf-invalid) {
+    color: var(--color-red-700, #b91c1c);
+  }
 </style>
 
 <script>
@@ -145,10 +165,42 @@ const { social } = contact;
     const error = document.getElementById("cf-error") ?? form.querySelector('[role="alert"]');
     const button = form.querySelector('button[type="submit"]') as HTMLButtonElement | null;
     const defaultLabel = button?.textContent ?? "";
+    const again = document.getElementById("cf-again");
+
+    // All editable fields (honeypot excluded) — used for inline validation
+    const fields = Array.from(
+      form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input:not(#cf-website), textarea"),
+    );
+
+    function setInvalid(field: HTMLInputElement | HTMLTextAreaElement, invalid: boolean) {
+      field.classList.toggle("cf-invalid", invalid);
+      if (invalid) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+    }
+
+    // Re-validate a marked field as the user fixes it
+    fields.forEach((field) => {
+      field.addEventListener("input", () => {
+        if (field.classList.contains("cf-invalid")) setInvalid(field, !field.validity.valid);
+      });
+    });
+
+    again?.addEventListener("click", () => {
+      form.reset();
+      if (success) success.classList.add("hidden");
+      if (error) error.classList.add("hidden");
+      form.classList.remove("hidden");
+      fields.forEach((field) => setInvalid(field, false));
+      if (button) {
+        button.disabled = false;
+        button.textContent = defaultLabel;
+      }
+    });
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       if (!form.checkValidity()) {
+        fields.forEach((field) => setInvalid(field, !field.validity.valid));
         form.reportValidity();
         return;
       }
